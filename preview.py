@@ -5,11 +5,16 @@
 десктопная версия. Окно имеет ширину телефона, чтобы сразу видеть
 мобильную вёрстку (mobile.css). Настройки хранятся отдельно от десктопной
 версии, в папке %APPDATA%/АвтоРучка-Android-preview.
-Запуск:  python preview.py
+Запуск окна: python preview.py
+Запуск демо в браузере: python preview.py --browser
 """
 from pathlib import Path
+import argparse
+from functools import partial
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 import json
 import os
+import webbrowser
 
 import webview
 
@@ -60,13 +65,41 @@ class PreviewApi:
 
 
 if __name__ == "__main__":
-    webview.create_window(
-        "АвтоРучка (Android-превью)",
-        url=(ASSETS / "index.html").as_uri(),
-        width=420,
-        height=860,
-        min_size=(360, 600),
-        js_api=PreviewApi(),
-        background_color="#0c0e1a",
+    parser = argparse.ArgumentParser(description="Запуск демо АвтоРучки")
+    parser.add_argument(
+        "--browser",
+        action="store_true",
+        help="Запустить демонстрацию в системном браузере",
     )
-    webview.start(debug=True)
+    parser.add_argument(
+        "--port",
+        type=int,
+        default=8765,
+        help="Порт локального демо-сервера",
+    )
+    args = parser.parse_args()
+
+    if args.browser:
+        handler = partial(SimpleHTTPRequestHandler, directory=str(ASSETS))
+        server = ThreadingHTTPServer(("127.0.0.1", args.port), handler)
+        url = f"http://127.0.0.1:{args.port}/index.html"
+        webbrowser.open(url)
+        print(f"Демо доступно по адресу: {url}")
+        print("Для остановки нажмите Ctrl+C.")
+        try:
+            server.serve_forever()
+        except KeyboardInterrupt:
+            pass
+        finally:
+            server.server_close()
+    else:
+        webview.create_window(
+            "АвтоРучка (Android-превью)",
+            url=(ASSETS / "index.html").as_uri(),
+            width=420,
+            height=860,
+            min_size=(360, 600),
+            js_api=PreviewApi(),
+            background_color="#EBEBE8",
+        )
+        webview.start(debug=True)

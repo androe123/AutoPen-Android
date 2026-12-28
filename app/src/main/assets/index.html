@@ -65,6 +65,14 @@
   }
 
   * { box-sizing: border-box; }
+  html, body,
+  .shell,
+  .workspace,
+  .main-pane {
+    max-width: 100vw;
+    overflow-x: hidden;
+    box-sizing: border-box;
+  }
   body {
     margin: 0;
     font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
@@ -131,6 +139,7 @@
   .tab-dot.show { display: inline-block; }
 
   .top-actions { display: flex; align-items: center; gap: 8px; }
+  .top-actions .save-cta { width: auto; min-width: 112px; padding: 8px 14px; }
   .icon-btn {
     background: var(--bg-card);
     color: var(--text);
@@ -218,10 +227,7 @@
     transition: background-color .14s ease, transform .08s ease;
   }
   .save-cta:active { transform: translateY(2px); border-bottom-width: 1px; }
-  .save-cta.dirty-pulse {
-    outline: 2px solid var(--green-bright);
-    outline-offset: 2px;
-  }
+  .save-cta.dirty-pulse { outline: 2px solid var(--accent); outline-offset: 2px; }
 
   .action-tile.reset {
     width: 100%;
@@ -511,6 +517,7 @@
 
   .canvas-wrap { position: relative; width: 100%; user-select: none; touch-action: pan-y; background: #fff; }
   .canvas-wrap.calib-active { touch-action: none; }
+  .canvas-wrap.calib-active canvas { pointer-events: none; }
   .page-card canvas { width: 100%; display: block; }
 
   .crop-box {
@@ -586,8 +593,20 @@
     border-radius: 9px; font-size: 12.5px; font-weight: 600; line-height: 1.35;
     opacity: 0; transform: translateY(8px); transition: opacity .2s ease, transform .2s ease;
     pointer-events: none; z-index: 999; box-shadow: 0 8px 20px rgba(4, 6, 15, 0.45);
+    user-select: none;
   }
   #toast.show { opacity: 1; transform: translateY(0); }
+  #toast[data-kind="warning"],
+  #toast[data-kind="error"] { border-left-color: var(--red); }
+  #toast[data-kind="warning"] {
+    pointer-events: auto;
+    touch-action: pan-y;
+    cursor: grab;
+    max-width: min(390px, calc(100vw - 36px));
+    will-change: transform, opacity;
+  }
+  #toast.swipe-dragging { transition: none; }
+  #toast.dismissed { display: none !important; pointer-events: none; }
   .terms-backdrop[hidden] {
   display: none;
 }
@@ -626,6 +645,11 @@
   font-size: 14px;
   line-height: 1.5;
   color: #cbd5e1;
+}
+.terms-storage-error {
+  margin: 12px 0 0;
+  color: #fca5a5;
+  font-size: 12px;
 }
 
 .terms-link {
@@ -695,6 +719,264 @@
   .export-controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
   .export-controls select { width: auto; min-width: 195px; }
 
+  :root {
+    --bg-app: #F2F1ED;
+    --bg-panel: #FFFFFF;
+    --bg-card: #FFFFFF;
+    --bg-card-hover: #F7F6F2;
+    --bg-pill: #EFECE6;
+    --border: rgba(0, 0, 0, 0.08);
+    --border-strong: rgba(0, 0, 0, 0.14);
+    --text: #1C1C1E;
+    --text-muted: #6E6E73;
+    --accent: #2563EB;
+    --accent-hover: #1D4ED8;
+    --accent-edge: #1D4ED8;
+    --accent-soft: rgba(37, 99, 235, 0.10);
+    --shadow-card: 0 1px 3px rgba(0, 0, 0, 0.05);
+  }
+  html, body { width: 100%; height: 100%; overflow: hidden; }
+  body { background: #F2F1ED; color: #1C1C1E; }
+  .shell { display: grid; grid-template-rows: 56px minmax(0, 1fr); height: 100vh; height: 100dvh; }
+  .update-banner { display: none !important; }
+  .topbar {
+    height: 56px; min-height: 56px; padding: 0 20px;
+    background: #FFFFFF; border-bottom: 1px solid rgba(0, 0, 0, .08);
+  }
+  .brand { gap: 8px; font-size: 15px; font-weight: 650; letter-spacing: -.015em; }
+  .brand-logo, .top-tabs { display: none !important; }
+  .ver-badge {
+    padding: 1px 6px; border-radius: 5px;
+    background: #F4F4F6; border-color: rgba(0, 0, 0, .08);
+    color: #6E6E73; font-size: 10px;
+  }
+  .top-actions { display: flex; align-items: center; justify-content: flex-end; gap: 8px; min-width: 0; }
+  .top-actions button, .top-actions .s-btn, .top-actions select {
+    flex-shrink: 0; height: 36px; min-height: 36px; padding: 0 14px;
+    border-radius: 8px; white-space: nowrap; font-size: 13px;
+  }
+  .top-actions .save-cta {
+    width: auto; margin: 0; border: 1px solid #2563EB;
+    background: #2563EB; color: #FFFFFF; font-weight: 650;
+  }
+  .top-actions .export-controls { display: flex; flex-wrap: nowrap; gap: 8px; }
+  .top-actions .export-controls select { width: 190px; min-width: 160px; }
+  .top-actions #btnExportChosen {
+    border: 1px solid #2563EB; background: #2563EB; color: #FFFFFF;
+    font-weight: 650;
+  }
+  .top-actions .secondary-action {
+    border: 1px solid rgba(0, 0, 0, .10); background: #F4F4F6; color: #1C1C1E;
+  }
+  .workspace-panel .save-cta {
+    width: 100%; min-height: 38px; padding: 0 14px;
+    border: 1px solid #2563EB; border-radius: 8px;
+    background: #2563EB; color: #FFFFFF; font-weight: 650;
+  }
+  .workspace-panel #resetAll {
+    width: 100%; min-height: 36px; padding: 0 12px;
+    border: 1px solid rgba(0, 0, 0, .10); border-radius: 7px;
+    background: #F4F4F6; color: #1C1C1E;
+  }
+  .workspace {
+    min-height: 0; display: grid;
+    grid-template-columns: 360px minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr);
+  }
+  .sidebar {
+    width: 360px; min-width: 0; min-height: 0; padding: 18px 16px;
+    display: flex; flex-direction: column; justify-content: flex-start; gap: 14px;
+    overflow: hidden; background: #FFFFFF; border-right: 1px solid rgba(0, 0, 0, .08);
+  }
+  .sidebar > div:not(.workspace-tabs):not(.workspace-panel),
+  .sidebar-label, .nav-list, .sidebar-footer { display: none !important; }
+  .workspace-tabs {
+    flex: 0 0 auto; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 4px; padding: 4px; border-radius: 10px; background: #EFECE6;
+  }
+  .workspace-tab {
+    height: 36px; padding: 0 8px; border: 0; border-radius: 7px;
+    background: transparent; color: #6E6E73; font: 600 13px/1 sans-serif;
+    cursor: pointer; white-space: nowrap;
+  }
+  .workspace-tab.active {
+    background: #FFFFFF; color: #1C1C1E;
+    box-shadow: 0 1px 3px rgba(0, 0, 0, .08);
+  }
+  .workspace-panel {
+    min-height: 0; flex: 1 1 auto; overflow: auto;
+    flex-direction: column; gap: 12px; padding: 0 2px 6px;
+  }
+  .workspace-panel.active { display: flex; }
+  .workspace-panel[hidden] { display: none !important; }
+  .tool-card {
+    width: 100%; min-width: 0; padding: 14px;
+    gap: 10px; border: 1px solid rgba(0, 0, 0, .08);
+    border-radius: 10px; background: #FFFFFF; box-shadow: none;
+  }
+  .tool-card.wide { grid-column: auto; }
+  .card-head { padding-bottom: 8px; border-bottom-color: rgba(0, 0, 0, .07); }
+  .card-title-txt { color: #1C1C1E; font-size: 13px; font-weight: 650; }
+  .card-sub-txt { color: #6E6E73; }
+  .tool-card label.lbl {
+    display: flex; justify-content: space-between; align-items: center;
+    margin: 4px 0 0; color: #1C1C1E; font-size: 12px; font-weight: 550;
+  }
+  .tool-card .val {
+    color: #6E6E73; font: 12px/1.3 Consolas, monospace;
+    font-variant-numeric: tabular-nums;
+  }
+  .tool-card input[type=range] { width: 100%; margin-top: -6px; accent-color: #2563EB; }
+  .tool-card select, .tool-card input[type=text], .tool-card textarea {
+    border: 1px solid rgba(0, 0, 0, .10); border-radius: 7px;
+    background: #FFFFFF; color: #1C1C1E;
+  }
+  .tool-card textarea {
+    width: 100%; min-height: 230px; height: min(42vh, 430px);
+    resize: vertical; font-size: 14px; line-height: 1.55;
+  }
+  .text-context-actions { display: flex; align-items: center; gap: 8px; }
+  .text-context-actions .s-btn, .sheet-navigation-actions .s-btn,
+  #resetAll {
+    min-height: 36px; padding: 0 12px; border: 1px solid rgba(0, 0, 0, .10);
+    border-radius: 7px; background: #F4F4F6; color: #1C1C1E;
+    white-space: nowrap;
+  }
+  .text-character-count {
+    margin-left: auto; color: #6E6E73;
+    font: 12px/1 Consolas, monospace; font-variant-numeric: tabular-nums;
+  }
+  .text-tools { display: flex; flex-wrap: wrap; gap: 8px; }
+  .text-tools button {
+    height: 36px; padding: 0 12px; border: 1px solid rgba(0, 0, 0, .10);
+    border-radius: 7px; background: #F4F4F6; color: #1C1C1E;
+    white-space: nowrap; font-size: 12px;
+  }
+  .text-tools #fixTextBtn { border-color: #2563EB; background: #2563EB; color: #FFFFFF; }
+  #fontFile { max-width: 100%; }
+  #resetFontPreset {
+    width: auto; min-height: 34px; margin-left: 6px; padding: 0 9px;
+    border: 1px solid rgba(0, 0, 0, .10); border-radius: 7px;
+    background: #F4F4F6; color: #1C1C1E; font-size: 11px; white-space: nowrap;
+  }
+  #inspectorFontRow { display: flex; align-items: center; gap: 6px; }
+  #inspectorFontRow #font { flex: 1; min-width: 0; }
+  #inspectorFontRow #resetFontPreset { flex: 0 0 auto; margin: 0; }
+  .sheet-navigation-actions { display: grid; gap: 8px; }
+  .main-pane {
+    min-width: 0; min-height: 0; overflow: auto; padding: 32px;
+    background: #F2F1ED; overscroll-behavior: contain;
+  }
+  .pane-header, .cards-grid { display: none !important; }
+  .pages-stream { min-height: 100%; gap: 28px; }
+  .page-card {
+    max-width: 820px; border: 1px solid rgba(0, 0, 0, .08);
+    border-radius: 4px; background: #FDFCF9;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, .08);
+  }
+  .canvas-wrap, .page-bar { background: #FDFCF9; }
+  .statusbar { display: none !important; }
+  .update-modal-backdrop, .ai-modal-backdrop, .terms-backdrop { backdrop-filter: none; }
+  .update-modal, .ai-modal, .terms-card { border-radius: 10px; }
+  button, select, textarea, input[type=text], input[type=color] { font-family: inherit; }
+  .mesh-node { background: #2563EB; box-shadow: 0 1px 4px rgba(0, 0, 0, .18); }
+  .mesh-node.move-all { background: #1C1C1E; }
+  html[data-theme="light"], html[data-theme="dark"] {
+    --bg-app: #F2F1ED;
+    --bg-panel: #FFFFFF;
+    --bg-card: #FFFFFF;
+    --bg-card-hover: #F7F6F2;
+    --bg-pill: #EFECE6;
+    --border: rgba(0, 0, 0, 0.08);
+    --border-strong: rgba(0, 0, 0, 0.14);
+    --text: #1C1C1E;
+    --text-muted: #6E6E73;
+    --accent: #2563EB;
+    --accent-hover: #1D4ED8;
+    --accent-edge: #1D4ED8;
+    --accent-soft: rgba(37, 99, 235, 0.10);
+    --shadow-card: 0 1px 3px rgba(0, 0, 0, 0.05);
+  }
+  html[data-theme="dark"] {
+    --bg-app: #20211F;
+    --bg-panel: #292A28;
+    --bg-card: #30312F;
+    --bg-card-hover: #383936;
+    --bg-pill: #3A3B38;
+    --border: rgba(255, 255, 255, 0.10);
+    --border-strong: rgba(255, 255, 255, 0.17);
+    --text: #F1F1EE;
+    --text-muted: #A7A8A2;
+    --accent: #6D9EFF;
+    --accent-hover: #8BB1FF;
+    --accent-edge: #4F82E8;
+    --accent-soft: rgba(109, 158, 255, 0.15);
+    --shadow-card: 0 1px 4px rgba(0, 0, 0, 0.24);
+  }
+  html[data-theme="dark"] body,
+  html[data-theme="dark"] .main-pane { background: #20211F; color: #F1F1EE; }
+  html[data-theme="dark"] .topbar,
+  html[data-theme="dark"] .sidebar { background: #292A28; border-color: rgba(255,255,255,.10); }
+  html[data-theme="dark"] .workspace-tabs { background: #3A3B38; }
+  html[data-theme="dark"] .workspace-tab.active,
+  html[data-theme="dark"] .tool-card { background: #30312F; color: #F1F1EE; }
+  html[data-theme="dark"] .workspace-tab { color: #A7A8A2; }
+  html[data-theme="dark"] .workspace-tab.active { color: #F1F1EE; }
+  html[data-theme="dark"] .tool-card .card-title-txt,
+  html[data-theme="dark"] .tool-card label.lbl { color: #F1F1EE; }
+  html[data-theme="dark"] .tool-card select,
+  html[data-theme="dark"] .tool-card input[type=text],
+  html[data-theme="dark"] .tool-card textarea,
+  html[data-theme="dark"] .ai-field input,
+  html[data-theme="dark"] .ai-field select {
+    background: #20211F; color: #F1F1EE; border-color: rgba(255,255,255,.16);
+  }
+  html[data-theme="dark"] .top-actions .secondary-action,
+  html[data-theme="dark"] .workspace-panel #resetAll,
+  html[data-theme="dark"] .text-context-actions .s-btn,
+  html[data-theme="dark"] .sheet-navigation-actions .s-btn,
+  html[data-theme="dark"] .text-tools button:not(#fixTextBtn),
+  html[data-theme="dark"] #resetFontPreset {
+    background: #383936; color: #F1F1EE; border-color: rgba(255,255,255,.14);
+  }
+  html[data-theme="dark"] .ai-modal { background: #30312F; color: #F1F1EE; }
+  html[data-theme="dark"] .settings-tab { color: #C4C5BF; }
+  html[data-theme="dark"] .settings-tab.active { background: #30312F; color: #F1F1EE; }
+  html[data-theme="dark"] .settings-info-card { background: #20211F; }
+  html[data-theme="dark"] #toast { background: #30312F; color: #F1F1EE; }
+  .settings-gear {
+    width: 38px; min-width: 38px; height: 38px; padding: 0 !important;
+    display: inline-grid; place-items: center; font-size: 19px !important;
+    border: 1px solid rgba(0,0,0,.10); border-radius: 8px; background: #F4F4F6; color: #1C1C1E;
+    cursor: pointer;
+  }
+  .settings-tabs { display: flex; flex-wrap: wrap; gap: 5px; padding: 4px; background: var(--bg-app); border-radius: 9px; }
+  .settings-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .settings-header h3 { margin: 0; }
+  .settings-theme-toggle {
+    flex: 0 0 38px; width: 38px; height: 38px; padding: 0; border: 1px solid var(--border);
+    border-radius: 8px; background: var(--bg-app); color: var(--text); font-size: 19px;
+    cursor: pointer; display: grid; place-items: center;
+  }
+  .settings-tab {
+    flex: 1; min-height: 36px; border: 0; border-radius: 6px; background: transparent;
+    color: var(--text-muted); font-family: inherit; font-size: 12px; font-weight: 600;
+    line-height: 1.2; cursor: pointer; white-space: nowrap;
+  }
+  .settings-tab.active { background: var(--bg-card); color: var(--text); box-shadow: 0 1px 3px rgba(0,0,0,.08); }
+  .settings-tab-content { display: none; flex-direction: column; gap: 12px; }
+  .settings-tab-content.active { display: flex; }
+  .settings-info-card {
+    padding: 12px; border: 1px solid var(--border); border-radius: 8px;
+    background: var(--bg-app); color: var(--text-muted); font-size: 13px; line-height: 1.5;
+  }
+  .settings-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+  .settings-actions > * { flex: 1 1 130px; }
+  .ai-modal.settings-modal { max-height: min(88vh, 760px); overflow: auto; }
+  .ai-modal.settings-modal { max-width: 620px; }
+  html[data-theme="dark"] .settings-gear { background: #383936; color: #F1F1EE; border-color: rgba(255,255,255,.14); }
+
+
 </style>
 <link rel="stylesheet" href="mobile.css">
 </head>
@@ -713,6 +995,7 @@
         rel="noopener noreferrer"
       >Открыть условия пользования</a>.
     </p>
+    <p id="terms-storage-error" class="terms-storage-error" role="alert" hidden></p>
 
     <label class="terms-check">
       <input type="checkbox" id="terms-agree-checkbox">
@@ -734,7 +1017,6 @@
 
   <header class="topbar">
     <div class="brand">
-      <div class="brand-logo">✍️</div>
       <span>АвтоРучка</span>
       <span class="ver-badge" id="appVersionBadge">v1.2.0</span>
     </div>
@@ -748,13 +1030,22 @@
       </button>
     </div>
 
-    <div class="top-actions">
-      <button type="button" class="icon-btn" id="themeToggle">☀️ Светлая</button>
+    <div class="top-actions" id="documentActions">
+      <button type="button" class="settings-gear" id="settingsGearBtn" aria-label="Настройки" title="Настройки">⚙</button>
+      <button type="button" class="save-cta" id="btnSave">Сохранить</button>
     </div>
   </header>
 
   <div class="workspace">
     <aside class="sidebar">
+      <div class="workspace-tabs" role="tablist" aria-label="Настройки документа">
+        <button type="button" class="workspace-tab active" role="tab" aria-selected="true" aria-controls="panelText" id="workspaceTabText" data-tab="text">Текст</button>
+        <button type="button" class="workspace-tab" role="tab" aria-selected="false" aria-controls="panelHandwriting" id="workspaceTabHandwriting" data-tab="handwriting">Почерк</button>
+        <button type="button" class="workspace-tab" role="tab" aria-selected="false" aria-controls="panelSheet" id="workspaceTabSheet" data-tab="sheet">Лист</button>
+      </div>
+      <section class="workspace-panel active" role="tabpanel" id="panelText" aria-labelledby="workspaceTabText"></section>
+      <section class="workspace-panel" role="tabpanel" id="panelHandwriting" aria-labelledby="workspaceTabHandwriting" hidden></section>
+      <section class="workspace-panel" role="tabpanel" id="panelSheet" aria-labelledby="workspaceTabSheet" hidden></section>
       <div>
         <div class="sidebar-label">Разделы</div>
         <div class="nav-list">
@@ -782,7 +1073,6 @@
       </div>
 
       <div class="sidebar-footer">
-        <button type="button" class="save-cta" id="btnSave">💾 Сохранить</button>
         <button type="button" class="action-tile reset" id="resetAll">↺ Сбросить настройки</button>
       </div>
     </aside>
@@ -793,10 +1083,10 @@
           <h2 id="paneTitle">Превью конспекта</h2>
           <p id="paneSubtitle">Настраивайте параметры и скачивайте готовые листы в PDF или PNG</p>
         </div>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
-          <button type="button" class="primary-pill-btn" id="fixTextBtn">✨ Исправить текст</button>
-          <button type="button" class="icon-btn" id="openAiSettingsBtn" title="Настройки нейросети (API-ключ)">🤖 API ИИ</button>
-          <button type="button" class="icon-btn" id="undoTextFixBtn" style="display:none" title="Вернуть текст до исправления">↩ Откатить</button>
+        <div class="text-tools" id="textTools">
+          <button type="button" class="primary-pill-btn" id="fixTextBtn">Исправить текст</button>
+          <button type="button" class="icon-btn" id="openAiSettingsBtn" title="Настройки API-ключа">Ключ API</button>
+          <button type="button" class="icon-btn" id="undoTextFixBtn" style="display:none" title="Вернуть текст до исправления">Отменить правку</button>
         </div>
       </div>
 
@@ -832,6 +1122,8 @@
             <option value="Shantell Sans">Shantell Sans</option>
             <option value="Amatic SC">Amatic SC</option>
           </select>
+
+          <button type="button" class="s-btn" id="resetFontPreset">Сбросить под шрифт</button>
 
           <div class="btn-row">
             <label class="s-btn" style="flex:1">Загрузить свой .ttf / .otf
@@ -973,42 +1265,77 @@
 
 
 <div class="ai-modal-backdrop" id="aiSettingsModal">
-  <div class="ai-modal">
-    <h3>🤖 Настройка нейросети для проверки текста</h3>
-    <p>Укажите API-ключ для нейросети. Если ключ не задан, кнопка «Исправить текст» бесплатно проверяет текст через Яндекс Спеллер (без ключа) или встроенным офлайн-корректором.</p>
-
-    <div class="ai-field">
-      <label for="aiProviderPreset">Провайдер (быстрый выбор)</label>
-      <select id="aiProviderPreset">
-        <option value="openai">OpenAI (gpt-4o-mini)</option>
-        <option value="openrouter">OpenRouter (openai/gpt-4o-mini)</option>
-        <option value="deepseek">DeepSeek (deepseek-chat)</option>
-        <option value="groq">Groq (llama-3.3-70b-versatile)</option>
-        <option value="custom">Свой OpenAI-совместимый Endpoint</option>
-      </select>
+  <div class="ai-modal settings-modal" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+    <div class="settings-header">
+      <h3 id="settingsTitle">Настройки</h3>
+      <button type="button" class="settings-theme-toggle" id="settingsThemeToggle" aria-label="Переключить тему" title="Переключить тему">☾</button>
+    </div>
+    <div class="settings-tabs" role="tablist" aria-label="Разделы настроек">
+      <button type="button" class="settings-tab active" data-settings-tab="api">API-ключ</button>
+      <button type="button" class="settings-tab" data-settings-tab="updates">Обновления</button>
+      <button type="button" class="settings-tab" data-settings-tab="about">О приложении</button>
+      <button type="button" class="settings-tab" data-settings-tab="data">Резервная копия</button>
     </div>
 
-    <div class="ai-field">
-      <label for="aiApiKeyInput">API-ключ</label>
-      <input type="password" id="aiApiKeyInput" placeholder="sk-..." autocomplete="off">
-    </div>
+    <section class="settings-tab-content active" data-settings-panel="api">
+      <p>API-ключ используется только для проверки текста выбранной моделью. Без ключа доступны встроенная проверка и Яндекс Спеллер.</p>
+      <div class="ai-field">
+        <label for="aiProviderPreset">Провайдер</label>
+        <select id="aiProviderPreset">
+          <option value="openai">OpenAI (gpt-4o-mini)</option>
+          <option value="openrouter">OpenRouter (openai/gpt-4o-mini)</option>
+          <option value="deepseek">DeepSeek (deepseek-chat)</option>
+          <option value="groq">Groq (llama-3.3-70b-versatile)</option>
+          <option value="custom">Свой OpenAI-совместимый Endpoint</option>
+        </select>
+      </div>
+      <div class="ai-field">
+        <label for="aiApiKeyInput">API-ключ</label>
+        <input type="password" id="aiApiKeyInput" placeholder="Вставьте API-ключ" autocomplete="off">
+      </div>
+      <div class="ai-field">
+        <label for="aiApiUrlInput">Endpoint URL</label>
+        <input type="text" id="aiApiUrlInput" value="https://api.openai.com/v1/chat/completions">
+      </div>
+      <div class="ai-field">
+        <label for="aiModelInput">Модель</label>
+        <input type="text" id="aiModelInput" value="gpt-4o-mini">
+      </div>
+      <div class="ai-status-txt" id="aiModalStatus"></div>
+      <div class="btn-row" style="justify-content:flex-end;margin-top:4px">
+        <button type="button" class="s-btn" id="clearAiSettingsBtn">Удалить ключ</button>
+        <button type="button" class="s-btn accent" id="saveAiSettingsBtn">Сохранить API</button>
+      </div>
+    </section>
 
-    <div class="ai-field">
-      <label for="aiApiUrlInput">Endpoint URL</label>
-      <input type="text" id="aiApiUrlInput" value="https://api.openai.com/v1/chat/completions">
-    </div>
+    <section class="settings-tab-content" data-settings-panel="updates">
+      <div class="settings-info-card">
+        <div><b>Текущая версия:</b> <span id="settingsCurrentVersion">v1.2.5</span></div>
+        <div id="settingsUpdateStatus">Проверка обновлений доступна вручную.</div>
+      </div>
+      <button type="button" class="s-btn" id="settingsCheckUpdates">Проверить обновления</button>
+    </section>
 
-    <div class="ai-field">
-      <label for="aiModelInput">Модель</label>
-      <input type="text" id="aiModelInput" value="gpt-4o-mini">
-    </div>
+    <section class="settings-tab-content" data-settings-panel="about">
+      <div class="settings-info-card">
+        <b>АвтоРучка</b><br>
+        Генератор рукописных конспектов для Android и компьютера.<br>
+        Версия <span id="settingsAboutVersion">v1.2.5</span>
+      </div>
+      <a class="s-btn" href="https://github.com/androe123/AutoPen-Android" target="_blank" rel="noopener noreferrer">Страница проекта</a>
+    </section>
 
-    <div class="ai-status-txt" id="aiModalStatus"></div>
+    <section class="settings-tab-content" data-settings-panel="data">
+      <div class="settings-info-card">Настройки сохраняются в JSON. API-ключ намеренно не включается в экспортируемый файл.</div>
+      <div class="settings-actions">
+        <button type="button" class="s-btn" id="exportSettingsBtn">Выгрузить настройки</button>
+        <button type="button" class="s-btn" id="importSettingsBtn">Загрузить настройки</button>
+      </div>
+      <input type="file" id="importSettingsFile" accept="application/json,.json" hidden>
+    </section>
 
     <div class="btn-row" style="justify-content:flex-end;margin-top:4px">
-      <button type="button" class="s-btn" id="clearAiSettingsBtn">Очистить ключ</button>
       <button type="button" class="s-btn" id="closeAiSettingsBtn">Закрыть</button>
-      <button type="button" class="s-btn accent" id="saveAiSettingsBtn">Сохранить настройки ИИ</button>
     </div>
   </div>
 </div>
@@ -1020,7 +1347,7 @@ const GITHUB_REPO_URL = 'https://github.com/androe123/AutoPen-Android';
 const REMOTE_MANIFEST_URL = 'https://raw.githubusercontent.com/androe123/AutoPen-Android/main/version.json';
 const AVAILABLE_VERSIONS = ['v1.2.0', 'v1.2.1', 'v1.3.0'];
 
-let APP_VERSION = localStorage.getItem('hw_selected_version') || 'v1.2.4';
+const APP_VERSION = 'v1.2.5';
 
 let updateStatus = {
   hasUpdate: false,
@@ -1195,10 +1522,10 @@ const DEFAULT_STATE = {
   schemaVersion: 2,
   text: DEFAULT_TEXT,
   font: 'Caveat',
-  fontSize: 30,
-  spacing: 0.5,
-  distortion: 3,
-  indent: 24,
+  fontSize: 34,
+  spacing: 0.2,
+  distortion: 3.5,
+  indent: 28,
   ink: '#1f3fbf',
   opacity: 0.9,
   multiply: true,
@@ -1208,6 +1535,20 @@ const DEFAULT_STATE = {
   activeId: null,
   photoConfigs: {},
   customFontName: ''
+};
+
+const FONT_PRESETS = {
+  'Caveat': { fontSize: 34, letterSpacing: 0.2, lineJitter: 0.35, paragraphIndent: 28 },
+  'Marck Script': { fontSize: 32, letterSpacing: -0.4, lineJitter: 0.45, paragraphIndent: 32 },
+  'Bad Script': { fontSize: 31, letterSpacing: 0.1, lineJitter: 0.30, paragraphIndent: 30 },
+  'Neucha': { fontSize: 33, letterSpacing: 0.3, lineJitter: 0.55, paragraphIndent: 26 },
+  'Kelly Slab': { fontSize: 30, letterSpacing: 0.8, lineJitter: 0.20, paragraphIndent: 24 },
+  'Pacifico': { fontSize: 29, letterSpacing: 0.5, lineJitter: 0.25, paragraphIndent: 34 },
+  'Lobster': { fontSize: 30, letterSpacing: 0.4, lineJitter: 0.25, paragraphIndent: 32 },
+  'Comforter': { fontSize: 36, letterSpacing: -0.6, lineJitter: 0.40, paragraphIndent: 38 },
+  'Shantell Sans': { fontSize: 32, letterSpacing: 0.1, lineJitter: 0.65, paragraphIndent: 28 },
+  'Amatic SC': { fontSize: 38, letterSpacing: 1.0, lineJitter: 0.50, paragraphIndent: 24 },
+  'CustomHand': { fontSize: 32, letterSpacing: 0.2, lineJitter: 0.35, paragraphIndent: 28 }
 };
 
 function normalizePhotoConfig(cfg) {
@@ -1239,6 +1580,11 @@ let state = hydrateState(null);
 const photosLeft = [];
 const photosRight = [];
 let hasUnsavedChanges = false;
+let savedStateSnapshot = null;
+
+function getStateSnapshot() {
+  return JSON.stringify(hydrateState(state));
+}
 
 let db;
 function openDB() {
@@ -1281,15 +1627,128 @@ function idbDelete(store, key) {
 }
 
 let toastTimer;
-function showCornerNotice(msg, sticky = false) {
+function noticeKindForMessage(msg) {
+  return /ошиб|не удалось|не поддерж|пуст|сначала|разрешите|нет страниц|не загрузился|⚠|предупрежден/i.test(String(msg))
+    ? 'error'
+    : 'success';
+}
+
+function setupSwipeNotice() {
   const t = $('toast');
+  if (!t || t.dataset.swipeReady === 'true') return;
+  t.dataset.swipeReady = 'true';
+
+  let active = false;
+  let startX = 0;
+  let startTime = 0;
+  let currentX = 0;
+  let pointerId = null;
+
+  const resetPosition = () => {
+    t.classList.remove('swipe-dragging');
+    t.style.transition = '';
+    t.style.transform = 'translateY(0)';
+    t.style.opacity = '1';
+  };
+
+  const dismiss = direction => {
+    t.classList.remove('swipe-dragging');
+    t.style.transition = 'transform .22s ease, opacity .22s ease';
+    t.style.transform = `translateX(${direction * (window.innerWidth + t.offsetWidth + 40)}px)`;
+    t.style.opacity = '0';
+    window.setTimeout(() => {
+      t.classList.add('dismissed');
+      t.classList.remove('show');
+      t.style.transition = '';
+      t.style.transform = '';
+      t.style.opacity = '';
+    }, 220);
+  };
+
+  const settle = (velocityX, x) => {
+    const width = t.offsetWidth || 1;
+    const shouldDismiss = Math.abs(x) > width * 0.30 || Math.abs(velocityX) > 0.55 && Math.abs(x) > 20;
+    if (shouldDismiss) dismiss(x < 0 ? -1 : 1);
+    else resetPosition();
+  };
+
+  t.addEventListener('pointerdown', e => {
+    if (e.pointerType === 'touch' || t.dataset.kind !== 'warning') return;
+    active = true;
+    pointerId = e.pointerId;
+    startX = e.clientX;
+    startTime = performance.now();
+    currentX = 0;
+    t.setPointerCapture(pointerId);
+    t.classList.add('swipe-dragging');
+  });
+  t.addEventListener('pointermove', e => {
+    if (!active || e.pointerId !== pointerId) return;
+    currentX = e.clientX - startX;
+    const progress = Math.min(1, Math.abs(currentX) / ((t.offsetWidth || 1) * 0.8));
+    t.style.transform = `translateX(${currentX}px)`;
+    t.style.opacity = String(1 - progress * 0.75);
+  });
+  t.addEventListener('pointerup', e => {
+    if (!active || e.pointerId !== pointerId) return;
+    const elapsed = Math.max(1, performance.now() - startTime);
+    settle(currentX / elapsed, currentX);
+    active = false;
+  });
+  t.addEventListener('pointercancel', () => {
+    if (!active) return;
+    active = false;
+    resetPosition();
+  });
+
+  t.addEventListener('touchstart', e => {
+    if (t.dataset.kind !== 'warning' || !e.touches.length) return;
+    active = true;
+    startX = e.touches[0].clientX;
+    startTime = performance.now();
+    currentX = 0;
+    t.classList.add('swipe-dragging');
+  }, { passive: true });
+  t.addEventListener('touchmove', e => {
+    if (!active || !e.touches.length) return;
+    currentX = e.touches[0].clientX - startX;
+    const progress = Math.min(1, Math.abs(currentX) / ((t.offsetWidth || 1) * 0.8));
+    t.style.transform = `translateX(${currentX}px)`;
+    t.style.opacity = String(1 - progress * 0.75);
+  }, { passive: true });
+  t.addEventListener('touchend', () => {
+    if (!active) return;
+    const elapsed = Math.max(1, performance.now() - startTime);
+    settle(currentX / elapsed, currentX);
+    active = false;
+  });
+  t.addEventListener('touchcancel', () => {
+    if (!active) return;
+    active = false;
+    resetPosition();
+  });
+}
+
+function showCornerNotice(msg, sticky = false, kind = noticeKindForMessage(msg)) {
+  const t = $('toast');
+  setupSwipeNotice();
   t.textContent = msg;
+  t.dataset.kind = kind;
+  t.classList.remove('dismissed');
+  t.classList.remove('swipe-dragging');
+  t.style.transition = '';
+  t.style.transform = '';
+  t.style.opacity = '';
   t.classList.add('show');
   clearTimeout(toastTimer);
   if (!sticky) {
     toastTimer = setTimeout(() => {
       if (hasUnsavedChanges) {
         t.textContent = '⚠ Изменения могут быть не применены, если не нажать «Сохранить»';
+        t.dataset.kind = 'warning';
+        t.classList.remove('dismissed');
+        t.style.transform = '';
+        t.style.opacity = '';
         t.classList.add('show');
       } else {
         t.classList.remove('show');
@@ -1298,11 +1757,28 @@ function showCornerNotice(msg, sticky = false) {
   }
 }
 
+function clearDirtyState() {
+  hasUnsavedChanges = false;
+  const btn = $('btnSave');
+  if (btn) btn.classList.remove('dirty-pulse');
+  const toast = $('toast');
+  if (toast && toast.dataset.kind === 'warning') {
+    clearTimeout(toastTimer);
+    toast.classList.remove('show');
+    toast.classList.add('dismissed');
+  }
+}
+
 function markDirty() {
+  const changed = savedStateSnapshot === null || getStateSnapshot() !== savedStateSnapshot;
+  if (!changed) {
+    clearDirtyState();
+    return;
+  }
   hasUnsavedChanges = true;
   const btn = $('btnSave');
   if (btn) btn.classList.add('dirty-pulse');
-  showCornerNotice('⚠ Изменения могут быть не применены, если не нажать «Сохранить»', true);
+  showCornerNotice('⚠ Изменения могут быть не применены, если не нажать «Сохранить»', true, 'warning');
 }
 
 async function saveNow() {
@@ -1350,9 +1826,8 @@ async function saveNow() {
     } catch (e) {}
   }
 
-  hasUnsavedChanges = false;
-  const btn = $('btnSave');
-  if (btn) btn.classList.remove('dirty-pulse');
+  savedStateSnapshot = getStateSnapshot();
+  clearDirtyState();
   showCornerNotice(savedToDisk ? 'Сохранено на диск ✔' : 'Сохранено ✔', false);
 }
 
@@ -1394,7 +1869,27 @@ const simpleControls = ['fontSize', 'spacing', 'distortion', 'indent', 'opacity'
 function applyTheme() {
   const isDark = state.theme !== 'light';
   document.documentElement.setAttribute('data-theme', isDark ? 'dark' : 'light');
-  $('themeToggle').textContent = isDark ? '☀️ Светлая' : '🌙 Тёмная';
+  const toggle = $('settingsThemeToggle');
+  if (toggle) {
+    toggle.textContent = isDark ? '☀' : '☾';
+    toggle.title = isDark ? 'Переключить на светлую тему' : 'Переключить на тёмную тему';
+    toggle.setAttribute('aria-label', toggle.title);
+  }
+  if ($('settingsCurrentVersion')) $('settingsCurrentVersion').textContent = APP_VERSION;
+  if ($('settingsAboutVersion')) $('settingsAboutVersion').textContent = APP_VERSION;
+}
+
+function selectSettingsTab(tabName) {
+  document.querySelectorAll('.settings-tab').forEach(button => {
+    const active = button.dataset.settingsTab === tabName;
+    button.classList.toggle('active', active);
+    button.setAttribute('aria-selected', String(active));
+  });
+  document.querySelectorAll('.settings-tab-content').forEach(panel => {
+    const active = panel.dataset.settingsPanel === tabName;
+    panel.classList.toggle('active', active);
+    panel.hidden = !active;
+  });
 }
 
 function applySectionFilter(sectionName) {
@@ -1422,8 +1917,15 @@ function getPhotoConfig(id) {
 }
 
 function updateLabels() {
-  simpleControls.forEach(id => $('v-' + id).textContent = $(id).value);
-  $('v-cLine').textContent = $('cLine').value;
+  simpleControls.forEach(id => {
+    const label = $('v-' + id);
+    const input = $(id);
+    if (!label || !input) return;
+    if (id === 'opacity') label.textContent = `${Math.round(parseFloat(input.value) * 100)}%`;
+    else if (id === 'distortion') label.textContent = `${input.value} / 10`;
+    else label.textContent = `${input.value} px`;
+  });
+  if ($('v-cLine')) $('v-cLine').textContent = `${$('cLine').value} px`;
 }
 function syncInkInputs(hex) {
   const norm = (hex || '').toLowerCase();
@@ -1461,6 +1963,9 @@ function updatePanelWarpSegUI(mode) {
 function applyStateToControls() {
   applyTheme();
   $('textInput').value = state.text;
+  if ($('textCharacterCount')) {
+    $('textCharacterCount').textContent = `${state.text.length} символов`;
+  }
   $('font').value = state.font;
   syncInkInputs(state.ink);
   $('multiply').checked = !!state.multiply;
@@ -1496,7 +2001,183 @@ async function registerCustomFont(buffer, name) {
   addCustomFontOption(name);
 }
 async function ensureFont() {
-  try { await document.fonts.load(`${state.fontSize || 30}px "${state.font}"`, 'АаБбЯяЁё Abc'); } catch (e) {}
+  await document.fonts.load(`${state.fontSize || 30}px "${state.font}"`, 'АаБбЯяЁё Abc');
+  await document.fonts.ready;
+}
+
+function applyFontPreset(fontName, rerender = true) {
+  const preset = FONT_PRESETS[fontName] || FONT_PRESETS.CustomHand;
+  state.font = fontName;
+  state.fontSize = preset.fontSize;
+  state.spacing = preset.letterSpacing;
+  state.distortion = preset.lineJitter * 10;
+  state.indent = preset.paragraphIndent;
+  $('font').value = fontName;
+  $('fontSize').value = state.fontSize;
+  $('spacing').value = state.spacing;
+  $('distortion').value = state.distortion;
+  $('indent').value = state.indent;
+  updateLabels();
+  markDirty();
+  ensureFont().then(() => {
+    if (rerender) renderView();
+  }).catch(error => {
+    console.error('Не удалось загрузить выбранный шрифт', error);
+    if (rerender) renderView();
+  });
+}
+
+function resetFontPreset() {
+  applyFontPreset(state.font);
+}
+
+function setWorkspaceTab(tabName) {
+  document.querySelectorAll('.workspace-tab').forEach(button => {
+    const active = button.dataset.tab === tabName;
+    button.classList.toggle('active', active);
+    button.setAttribute('aria-selected', String(active));
+  });
+  document.querySelectorAll('.workspace-panel').forEach(panel => {
+    const active = panel.id === `panel${tabName[0].toUpperCase()}${tabName.slice(1)}`;
+    panel.hidden = !active;
+    panel.classList.toggle('active', active);
+  });
+}
+
+async function copyDocumentText() {
+  const text = state.text || '';
+  try {
+    if (window.AndroidBridge && typeof window.AndroidBridge.writeClipboard === 'function') {
+      if (!window.AndroidBridge.writeClipboard(text)) throw new Error('Буфер обмена недоступен');
+    } else if (navigator.clipboard && window.isSecureContext) {
+      await navigator.clipboard.writeText(text);
+    } else {
+      const helper = document.createElement('textarea');
+      helper.value = text;
+      helper.setAttribute('readonly', '');
+      helper.style.position = 'fixed';
+      helper.style.opacity = '0';
+      document.body.appendChild(helper);
+      helper.select();
+      const copied = document.execCommand('copy');
+      helper.remove();
+      if (!copied) throw new Error('Буфер обмена недоступен');
+    }
+    showCornerNotice('Текст скопирован', false);
+  } catch (error) {
+    console.error('Не удалось скопировать текст', error);
+    showCornerNotice('Не удалось скопировать текст', false);
+  }
+}
+
+function assembleTabbedWorkspace() {
+  const textPanel = $('panelText');
+  const handwritingPanel = $('panelHandwriting');
+  const sheetPanel = $('panelSheet');
+  const cards = Array.from(document.querySelectorAll('#cardsGrid > .tool-card'));
+  const textCard = cards.find(card => card.dataset.group === 'text');
+  const typographyCard = cards.find(card =>
+    card.dataset.group === 'handwriting' && card.querySelector('#font'));
+  const inkCard = cards.find(card =>
+    card.dataset.group === 'handwriting' && card.querySelector('#ink'));
+  const sheetCards = cards.filter(card => card.dataset.group === 'sheets');
+  const exportControls = document.querySelector('#cardsGrid .export-controls');
+
+  if (textCard) textPanel.appendChild(textCard);
+  if (typographyCard) handwritingPanel.appendChild(typographyCard);
+  if (inkCard) sheetPanel.appendChild(inkCard);
+  sheetCards.forEach(card => sheetPanel.appendChild(card));
+
+  const fontSelect = $('font');
+  const fontReset = $('resetFontPreset');
+  if (fontSelect && fontReset && !fontSelect.parentElement.id.includes('inspectorFontRow')) {
+    const fontRow = document.createElement('div');
+    fontRow.id = 'inspectorFontRow';
+    fontSelect.parentElement.insertBefore(fontRow, fontSelect);
+    fontRow.append(fontSelect, fontReset);
+  }
+  $('btnExportChosen').textContent = 'Скачать';
+
+  if (exportControls) $('documentActions').appendChild(exportControls);
+
+  const textActions = document.createElement('div');
+  textActions.className = 'text-context-actions';
+  const clearButton = document.createElement('button');
+  clearButton.type = 'button';
+  clearButton.className = 's-btn';
+  clearButton.textContent = 'Очистить';
+  clearButton.addEventListener('click', () => {
+    const input = $('textInput');
+    input.value = '';
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    input.focus();
+  });
+  const pasteButton = document.createElement('button');
+  pasteButton.type = 'button';
+  pasteButton.className = 's-btn';
+  pasteButton.textContent = 'Вставить';
+  pasteButton.addEventListener('click', async () => {
+    try {
+      let pastedText;
+      if (window.AndroidBridge && typeof window.AndroidBridge.readClipboard === 'function') {
+        pastedText = window.AndroidBridge.readClipboard();
+      } else if (navigator.clipboard && navigator.clipboard.readText) {
+        pastedText = await navigator.clipboard.readText();
+      } else {
+        throw new Error('Чтение буфера обмена не поддерживается');
+      }
+      const input = $('textInput');
+      const start = input.selectionStart;
+      const end = input.selectionEnd;
+      input.setRangeText(pastedText, start, end, 'end');
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      input.focus();
+    } catch (error) {
+      console.error('Не удалось вставить текст', error);
+      showCornerNotice('Разрешите доступ к буферу обмена или вставьте текст вручную', false);
+    }
+  });
+  const characterCount = document.createElement('span');
+  characterCount.className = 'text-character-count';
+  characterCount.id = 'textCharacterCount';
+  textActions.append(clearButton, pasteButton, characterCount);
+  textPanel.appendChild(textActions);
+
+  const textTools = $('textTools');
+  if (textTools) textPanel.appendChild(textTools);
+
+  if ($('settingsCurrentVersion')) $('settingsCurrentVersion').textContent = APP_VERSION;
+  if ($('settingsAboutVersion')) $('settingsAboutVersion').textContent = APP_VERSION;
+
+  const resetAll = $('resetAll');
+  if (resetAll) sheetPanel.appendChild(resetAll);
+
+  const sheetActions = document.createElement('div');
+  sheetActions.className = 'sheet-navigation-actions';
+  const calibrationButton = document.createElement('button');
+  calibrationButton.type = 'button';
+  calibrationButton.className = 's-btn';
+  calibrationButton.textContent = 'Настроить границы листа';
+  calibrationButton.addEventListener('click', () => $('tabCalib').click());
+  const updatesButton = document.createElement('button');
+  updatesButton.type = 'button';
+  updatesButton.className = 's-btn';
+  updatesButton.textContent = 'Проверить обновления';
+  updatesButton.addEventListener('click', () => $('tabUpdates').click());
+  sheetActions.append(calibrationButton, updatesButton);
+  sheetPanel.appendChild(sheetActions);
+
+  document.querySelectorAll('.workspace-tab').forEach(button => {
+    button.addEventListener('click', () => setWorkspaceTab(button.dataset.tab));
+  });
+  $('textInput').addEventListener('input', () => {
+    if ($('textCharacterCount')) {
+      $('textCharacterCount').textContent = `${$('textInput').value.length} символов`;
+    }
+  });
+  if ($('textCharacterCount')) {
+    $('textCharacterCount').textContent = `${$('textInput').value.length} символов`;
+  }
 }
 
 function loadImage(url) {
@@ -1641,6 +2322,14 @@ function drawBackground(ctx, tpl) {
 
 const measureCtx = document.createElement('canvas').getContext('2d');
 
+function liveParagraphIndent(paragraphIndex) {
+  const random = mulberry32(7919 + paragraphIndex * 104729);
+  const preset = FONT_PRESETS[state.font] || FONT_PRESETS.CustomHand;
+  const baseIndent = state.indent ?? preset.paragraphIndent;
+  const variance = Math.max(8, baseIndent * 0.15);
+  return Math.max(0, baseIndent + (random() * 2 - 1) * variance);
+}
+
 function buildPageGeom(t) {
   const s = t.W / 1000, b = t.cfg.base;
   const frameX = t.W * (b.left / 100), frameY = t.H * (b.top / 100);
@@ -1658,17 +2347,19 @@ function buildPageGeom(t) {
 function wrapTextForGeom(rawText, geom, maxLines) {
   const paragraphs = rawText.replace(/\r/g, '').split('\n');
   const lines = [];
-  for (const par of paragraphs) {
+  for (let paragraphIndex = 0; paragraphIndex < paragraphs.length; paragraphIndex++) {
+    const par = paragraphs[paragraphIndex];
+    const indent = liveParagraphIndent(paragraphIndex) * geom.s;
     const words = par.split(/\s+/).filter(Boolean);
     if (!words.length) {
       if (maxLines && lines.length >= maxLines) break;
       lines.push({ text: '', indent: 0 }); continue;
     }
     let first = true, cur = '', curW = 0;
-    const avail = () => Math.max(20, geom.frameW - (first ? state.indent * geom.s : 0));
+    const avail = () => Math.max(20, geom.frameW - (first ? indent : 0));
     const pushLine = () => {
       if (maxLines && lines.length >= maxLines) return false;
-      lines.push({ text: cur, indent: first ? state.indent * geom.s : 0 });
+      lines.push({ text: cur, indent: first ? indent : 0 });
       first = false; cur = ''; curW = 0; return true;
     };
     for (let word of words) {
@@ -1701,17 +2392,19 @@ function layoutAllPages() {
     pageIndex++; tpl = getTemplateForPage(pageIndex); geom = buildPageGeom(tpl); curLines = [];
   };
 
-  for (const par of paragraphs) {
+  for (let paragraphIndex = 0; paragraphIndex < paragraphs.length; paragraphIndex++) {
+    const par = paragraphs[paragraphIndex];
+    const indent = liveParagraphIndent(paragraphIndex) * geom.s;
     const words = par.split(/\s+/).filter(Boolean);
     if (!words.length) {
       if (curLines.length >= geom.linesPerPage) flushPage();
       curLines.push({ text: '', indent: 0 }); continue;
     }
     let first = true, cur = '', curW = 0;
-    const avail = () => Math.max(20, geom.frameW - (first ? state.indent * geom.s : 0));
+    const avail = () => Math.max(20, geom.frameW - (first ? indent : 0));
     const pushLine = () => {
       if (curLines.length >= geom.linesPerPage) flushPage();
-      curLines.push({ text: cur, indent: first ? state.indent * geom.s : 0 });
+      curLines.push({ text: cur, indent: first ? indent : 0 });
       first = false; cur = ''; curW = 0;
     };
     for (let word of words) {
@@ -1768,38 +2461,66 @@ function drawPage(canvas, pageData, seedIndex, withGuides) {
     ctx.restore();
   }
 
+  ctx.save();
+  ctx.beginPath();
+  if (warpOn) {
+    const tl = mesh[0], tr = mesh[n - 1], br = mesh[n * n - 1], bl = mesh[n * (n - 1)];
+    ctx.moveTo(tl.x * tpl.W / 100, tl.y * tpl.H / 100);
+    ctx.lineTo(tr.x * tpl.W / 100, tr.y * tpl.H / 100);
+    ctx.lineTo(br.x * tpl.W / 100, br.y * tpl.H / 100);
+    ctx.lineTo(bl.x * tpl.W / 100, bl.y * tpl.H / 100);
+  } else {
+    ctx.rect(frameX, frameY, frameW, frameH);
+  }
+  ctx.closePath();
+  ctx.clip();
+
   ctx.font = `${state.fontSize * s}px "${state.font}"`;
   ctx.textBaseline = 'alphabetic'; ctx.fillStyle = state.ink;
   ctx.globalAlpha = state.opacity;
   ctx.globalCompositeOperation = state.multiply ? 'multiply' : 'source-over';
   const d = state.distortion;
+  const jitter = Math.max(0, Math.min(1, d / 10));
 
   lines.forEach((line, i) => {
     if (!line.text) return;
-    const rnd = mulberry32((seedIndex + 1) * 100003 + i * 977 + 13);
-    const localBaseY = (i + 1) * lh - 2 * s + (rnd() - 0.5) * 1.5 * d * s;
-    const tilt = (rnd() - 0.5) * 0.008 * d;
+    const localBaseY = (i + 1) * lh - 2 * s;
     let lx = line.indent;
+    let wordIndex = 0;
+    let wordDy = 0;
+    let wordRotation = 0;
+    let insideWord = false;
 
-    for (const ch of line.text) {
+    for (let charIndex = 0; charIndex < line.text.length; charIndex++) {
+      const ch = line.text[charIndex];
+      if (/\s/.test(ch)) {
+        insideWord = false;
+      } else if (!insideWord) {
+        const wordRnd = mulberry32((seedIndex + 1) * 100003 + i * 977 + wordIndex * 131 + 13);
+        wordDy = (wordRnd() * 2 - 1) * 1.5 * jitter * s;
+        wordRotation = (wordRnd() * 2 - 1) * 0.8 * jitter * Math.PI / 180;
+        wordIndex++;
+        insideWord = true;
+      }
       const w = ctx.measureText(ch).width;
       if (ch !== ' ') {
-        const rot = (rnd() - 0.5) * 0.07 * d / 3 + 0.01 * d / 3;
-        const dy = (rnd() - 0.5) * 1.2 * d * s + (lx - line.indent) * tilt;
-        const sc = 1 + (rnd() - 0.5) * 0.025 * d / 3;
-        const pCur = mapPt(lx + w / 2, localBaseY + dy);
-        const pNext = mapPt(Math.min(frameW, lx + w / 2 + 8 * s), localBaseY + dy);
+        const charRnd = mulberry32((seedIndex + 1) * 100003 + i * 977 + charIndex * 313 + 13);
+        const sc = 1 + (charRnd() - 0.5) * 0.025 * d / 3;
+        const pCur = mapPt(lx + w / 2, localBaseY + wordDy);
+        const pNext = mapPt(Math.min(frameW, lx + w / 2 + 8 * s), localBaseY + wordDy);
         const localSlope = warpOn ? Math.atan2(pNext.y - pCur.y, Math.max(0.001, pNext.x - pCur.x)) : 0;
         ctx.save();
-        ctx.translate(pCur.x, pCur.y); ctx.rotate(rot + localSlope); ctx.scale(sc, sc);
+        ctx.translate(pCur.x, pCur.y); ctx.rotate(wordRotation + localSlope); ctx.scale(sc, sc);
         ctx.fillText(ch, -w / 2, 0);
         ctx.restore();
       }
-      lx += w + spacing + (rnd() - 0.5) * 0.3 * d * s;
+      const spacingRnd = mulberry32((seedIndex + 1) * 100003 + i * 977 + charIndex * 719 + 17);
+      lx += w + spacing + (spacingRnd() - 0.5) * 0.3 * d * s;
     }
   });
 
   ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+  ctx.restore();
 }
 
 function attachCalibOverlay(wrap, photoId, redrawCanvasOnly) {
@@ -1861,6 +2582,7 @@ function attachCalibOverlay(wrap, photoId, redrawCanvasOnly) {
         if (ev.pointerId !== pointerId) return;
         if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
         redrawCanvasOnly();
+        markDirty();
         targetEl.removeEventListener('pointermove', onMove);
         targetEl.removeEventListener('pointerup', onUp);
         targetEl.removeEventListener('pointercancel', onUp);
@@ -1952,6 +2674,7 @@ function attachCalibOverlay(wrap, photoId, redrawCanvasOnly) {
         if (ev.pointerId !== pointerId) return;
         if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
         redrawCanvasOnly();
+        markDirty();
         targetEl.removeEventListener('pointermove', onMove);
         targetEl.removeEventListener('pointerup', onUp);
         targetEl.removeEventListener('pointercancel', onUp);
@@ -1964,14 +2687,6 @@ function attachCalibOverlay(wrap, photoId, redrawCanvasOnly) {
 
   lines.forEach(item => attachDragToTarget(item.el, 'all', -1));
   nodes.forEach(item => attachDragToTarget(item.el, item.isCenter ? 'all' : 'point', item.idx));
-}
-
-function createBottomSaveBar(labelText) {
-  const bar = document.createElement('div'); bar.className = 'bottom-save-box';
-  const info = document.createElement('span'); info.className = 'hint-txt'; info.textContent = labelText;
-  const btn = document.createElement('button'); btn.type = 'button'; btn.className = 's-btn green';
-  btn.textContent = '💾 Сохранить'; btn.onclick = () => saveNow();
-  bar.appendChild(info); bar.appendChild(btn); return bar;
 }
 
 let renderToken = 0;
@@ -2018,7 +2733,6 @@ async function renderUpdatesMode(token) {
     });
   };
 
-  box.appendChild(createBottomSaveBar('Настройки сохраняются локально на устройстве'));
 }
 
 async function renderPreviewMode(token) {
@@ -2058,7 +2772,6 @@ async function renderPreviewMode(token) {
     bar.appendChild(actions); wrap.appendChild(canvasWrap); wrap.appendChild(bar); box.appendChild(wrap);
   });
 
-  box.appendChild(createBottomSaveBar('Изменения могут быть не применены, если не нажать «Сохранить»'));
 }
 
 async function renderCalibMode(token) {
@@ -2070,7 +2783,6 @@ async function renderCalibMode(token) {
     const empty = document.createElement('div'); empty.className = 'section-banner';
     empty.textContent = 'Загрузите левые или правые фотографии страниц, чтобы настроить границы и сетку.';
     box.appendChild(empty);
-    box.appendChild(createBottomSaveBar('Изменения могут быть не применены, если не нажать «Сохранить»'));
     return;
   }
 
@@ -2134,7 +2846,6 @@ async function renderCalibMode(token) {
     });
   });
 
-  box.appendChild(createBottomSaveBar('Изменения могут быть не применены, если не нажать «Сохранить»'));
 }
 
 async function renderView() {
@@ -2213,11 +2924,91 @@ async function exportSelectedFormat() {
   if (fmt === 'txt') return exportTxt();
 }
 
+async function exportUserSettings() {
+  const config = {
+    app: 'AutoPen-Android',
+    formatVersion: 1,
+    exportedAt: new Date().toISOString(),
+    settings: hydrateState(state),
+    aiConfig: {
+      preset: localStorage.getItem('autopen_ai_preset_v1') || 'openai',
+      url: localStorage.getItem('autopen_ai_api_url_v1') || '',
+      model: localStorage.getItem('autopen_ai_model_v1') || ''
+    }
+  };
+  const blob = new Blob([JSON.stringify(config, null, 2)], { type: 'application/json;charset=utf-8' });
+  const reader = new FileReader();
+  reader.onload = () => {
+    triggerFileDownload(reader.result, 'autopen-settings.json');
+    showCornerNotice('Настройки выгружены', false, 'success');
+  };
+  reader.onerror = () => showCornerNotice('Не удалось подготовить файл настроек', false, 'error');
+  reader.readAsDataURL(blob);
+}
+
+async function importUserSettings(file) {
+  const raw = await new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result || ''));
+    reader.onerror = () => reject(reader.error || new Error('Не удалось прочитать файл'));
+    reader.readAsText(file);
+  });
+  const imported = JSON.parse(raw);
+  if (!imported || imported.app !== 'AutoPen-Android' || !imported.settings || typeof imported.settings !== 'object') {
+    throw new Error('Файл не является резервной копией настроек АвтоРучки');
+  }
+  state = hydrateState(imported.settings);
+  ensureActivePhotoId();
+  if (imported.aiConfig && typeof imported.aiConfig === 'object') {
+    if (imported.aiConfig.preset) localStorage.setItem('autopen_ai_preset_v1', String(imported.aiConfig.preset));
+    if (imported.aiConfig.url) localStorage.setItem('autopen_ai_api_url_v1', String(imported.aiConfig.url));
+    if (imported.aiConfig.model) localStorage.setItem('autopen_ai_model_v1', String(imported.aiConfig.model));
+  }
+  applyStateToControls();
+  renderPhotoLists();
+  await renderView();
+  markDirty();
+  showCornerNotice('Настройки загружены', false, 'success');
+}
+
 function bindEvents() {
-  $('themeToggle').onclick = () => {
+  $('settingsThemeToggle').onclick = () => {
     state.theme = state.theme === 'light' ? 'dark' : 'light';
     applyTheme(); markDirty();
   };
+  if ($('settingsGearBtn')) {
+    $('settingsGearBtn').onclick = () => {
+      selectSettingsTab('api');
+      $('aiSettingsModal').classList.add('show');
+    };
+  }
+  document.querySelectorAll('.settings-tab').forEach(button => {
+    button.addEventListener('click', () => selectSettingsTab(button.dataset.settingsTab));
+  });
+  $('settingsCheckUpdates').onclick = async () => {
+    $('settingsUpdateStatus').textContent = 'Проверяю наличие обновлений…';
+    await checkForCodeUpdates(true, false);
+    $('settingsUpdateStatus').textContent = updateStatus.hasUpdate
+      ? `Доступна версия ${updateStatus.latestVersion}. Проверено: ${updateStatus.checkedAt}`
+      : `Обновлений не найдено. Проверено: ${updateStatus.checkedAt}`;
+    if (updateStatus.hasUpdate) openUpdateDialog({
+      found: true, version: updateStatus.latestVersion, notes: updateStatus.notes, url: updateStatus.releaseUrl
+    });
+  };
+  $('exportSettingsBtn').onclick = exportUserSettings;
+  $('importSettingsBtn').onclick = () => $('importSettingsFile').click();
+  $('importSettingsFile').addEventListener('change', async event => {
+    const file = event.target.files && event.target.files[0];
+    if (!file) return;
+    try {
+      await importUserSettings(file);
+    } catch (error) {
+      console.error('Не удалось загрузить настройки', error);
+      showCornerNotice(error.message || 'Не удалось загрузить настройки', false, 'error');
+    } finally {
+      event.target.value = '';
+    }
+  });
 
   document.querySelectorAll('.nav-item').forEach(btn => {
     btn.addEventListener('click', () => {
@@ -2248,7 +3039,8 @@ function bindEvents() {
   });
 
   $('textInput').addEventListener('input', e => { state.text = e.target.value; renderView(); markDirty(); });
-  $('font').addEventListener('change', e => { state.font = e.target.value; renderView(); markDirty(); });
+  $('font').addEventListener('change', e => applyFontPreset(e.target.value));
+  $('resetFontPreset').addEventListener('click', resetFontPreset);
 
   $('ink').addEventListener('change', e => { state.ink = e.target.value; $('inkCustom').value = e.target.value; renderView(); markDirty(); });
   $('inkCustom').addEventListener('input', e => { state.ink = e.target.value; syncInkInputs(e.target.value); renderView(); markDirty(); });
@@ -2282,8 +3074,8 @@ function bindEvents() {
       const buffer = await file.arrayBuffer();
       await registerCustomFont(buffer.slice(0), file.name);
       if (db) await idbPut('meta', { key: 'customFont', name: file.name, buffer });
-      state.customFontName = file.name; state.font = 'CustomHand'; $('font').value = 'CustomHand';
-      renderView(); markDirty();
+      state.customFontName = file.name;
+      applyFontPreset('CustomHand');
     } catch (err) { showCornerNotice('Не удалось загрузить шрифт .ttf / .otf', false); }
     e.target.value = '';
   });
@@ -2330,7 +3122,6 @@ function bindEvents() {
     await renderView();
     markDirty();
   };
-
   window.addEventListener('beforeunload', e => {
     if (hasUnsavedChanges) {
       e.preventDefault();
@@ -2382,12 +3173,17 @@ function bindEvents() {
     try { await registerCustomFont(cf.buffer.slice(0), cf.name); } catch (e) {}
   }
   if (state.font === 'CustomHand' && !cf) state.font = 'Caveat';
+  savedStateSnapshot = getStateSnapshot();
 
+  assembleTabbedWorkspace();
   applyStateToControls();
   renderPhotoLists();
   bindEvents();
   await renderView();
-  document.fonts.ready.then(renderView);
+  ensureFont().then(renderView).catch(error => {
+    console.error('Не удалось дождаться загрузки шрифта', error);
+    renderView();
+  });
 
   await checkForCodeUpdates(true, false);
 })();
@@ -2528,9 +3324,13 @@ function bindEvents() {
   if (openAiBtn && aiModal) {
     openAiBtn.addEventListener('click', () => {
       loadAiConfigToUI();
+      selectSettingsTab('api');
       aiModal.classList.add('show');
     });
   }
+  document.querySelectorAll('.settings-tab[data-settings-tab="api"]').forEach(button => {
+    button.addEventListener('click', loadAiConfigToUI);
+  });
   if (closeAiBtn && aiModal) {
     closeAiBtn.addEventListener('click', () => aiModal.classList.remove('show'));
   }
@@ -2705,23 +3505,25 @@ function bindEvents() {
   });
 })();
 (function initTermsGate() {
-  const TERMS_KEY = 'autopen_terms_accepted_v1';
+  const TERMS_KEY = 'autopen_terms_accepted_version';
+  const currentVersion = APP_VERSION;
 
   const modal = document.getElementById('terms-modal');
   const checkbox = document.getElementById('terms-agree-checkbox');
   const acceptBtn = document.getElementById('terms-accept-btn');
   const link = document.getElementById('terms-link');
+  const errorMessage = document.getElementById('terms-storage-error');
 
   if (!modal || !checkbox || !acceptBtn) return;
 
-  let isAccepted = false;
+  let acceptedVersion = null;
   try {
-    isAccepted = localStorage.getItem(TERMS_KEY) === 'true';
+    acceptedVersion = localStorage.getItem(TERMS_KEY);
   } catch (_) {
-    isAccepted = false;
+    acceptedVersion = null;
   }
 
-  if (isAccepted) {
+  if (acceptedVersion === currentVersion) {
     modal.hidden = true;
     return;
   }
@@ -2748,8 +3550,18 @@ function bindEvents() {
     if (!checkbox.checked) return;
 
     try {
-      localStorage.setItem(TERMS_KEY, 'true');
-    } catch (_) {}
+      localStorage.setItem(TERMS_KEY, currentVersion);
+      if (localStorage.getItem(TERMS_KEY) !== currentVersion) {
+        throw new Error('Не удалось проверить сохранение согласия');
+      }
+    } catch (error) {
+      console.error('Не удалось сохранить принятие условий', error);
+      if (errorMessage) {
+        errorMessage.textContent = 'Не удалось сохранить согласие. Проверьте настройки хранилища и попробуйте ещё раз.';
+        errorMessage.hidden = false;
+      }
+      return;
+    }
 
     modal.hidden = true;
     document.documentElement.style.overflow = '';

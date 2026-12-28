@@ -7,6 +7,9 @@
   'use strict';
   var B = window.AndroidBridge;
   if (!B) return; // открыто в обычном браузере — ничего не делаем
+  if (typeof B.getAppVersion === 'function') {
+    window.AndroidBridgeAppVersion = B.getAppVersion();
+  }
 
   // ---------- Аналог DesktopApi из app.py ----------
   function parse(raw, fallback) {
